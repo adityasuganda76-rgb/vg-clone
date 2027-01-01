@@ -1,6 +1,16 @@
 export async function onRequestPost(context) {
   const { request, env } = context;
 
+  // Cek apakah sudah login admin
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const expectedCookie = `admin_auth=${encodeURIComponent(env.ADMIN_PASSWORD || "")}`;
+  if (!env.ADMIN_PASSWORD || !cookieHeader.includes(expectedCookie)) {
+    return new Response(
+      JSON.stringify({ error: "Akses ditolak. Silakan login admin dulu." }),
+      { status: 401, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
   try {
     const body = await request.json();
     const title = (body.title || "").trim();
