@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>clideo - Administrator Access</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #ffffff;
+      color: #000000;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-box {
+      width: 100%;
+      max-width: 300px;
+      text-align: center;
+    }
+    .brand {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    input[type="password"] {
+      width: 100%;
+      padding: 11px 16px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 14px;
+      text-align: center;
+      outline: none;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+    input[type="password"]:focus {
+      border-color: #000000;
+    }
+    button {
+      width: 100%;
+      background-color: #000000;
+      color: #ffffff;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #222222;
+    }
+    button:disabled {
+      background-color: #6b7280;
+      cursor: not-allowed;
+    }
+    .error {
+      color: #dc2626;
+      font-size: 13px;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-box">
+    <div class="brand">clideo</div>
+    <div class="subtitle">Administrator Access</div>
+    <form id="loginForm">
+      <input type="password" id="password" placeholder="Password Admin" required>
+      <button type="submit" id="btnSubmit">Masuk</button>
+    </form>
+    <div class="error" id="errorMsg"></div>
+  </div>
+
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const password = document.getElementById("password").value;
+      const btn = document.getElementById("btnSubmit");
+      const errorMsg = document.getElementById("errorMsg");
+
+      btn.disabled = true;
+      btn.textContent = "Memeriksa...";
+      errorMsg.textContent = "";
+
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Password salah.");
+
+        window.location.href = "/admin.html";
+      } catch (err) {
+        errorMsg.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Masuk";
+      }
+    });
+  </script>
+</body>
+</html>
