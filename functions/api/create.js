@@ -23,11 +23,12 @@ export async function onRequestPost(context) {
     return out;
   }
 
-  function buildShuffledItems(origin, videyIds) {
+  function buildCloakedItems(origin, videyIds) {
     const aliasMap = {};
+
     const videoItems = videyIds.map((vid) => {
       const code = randomCode(9);
-      aliasMap[code] = String(vid).trim();
+      aliasMap[code] = { type: "video", value: String(vid).trim() };
       return {
         type: "video",
         code,
@@ -35,24 +36,25 @@ export async function onRequestPost(context) {
       };
     });
 
+    const codeA = randomCode(9);
+    const codeB = randomCode(9);
+    aliasMap[codeA] = { type: "shopee", value: SHOPEE_A };
+    aliasMap[codeB] = { type: "shopee", value: SHOPEE_B };
+
+    const itemA = { type: "shopee", code: codeA, url: `${origin}/v/${codeA}` };
+    const itemB = { type: "shopee", code: codeB, url: `${origin}/v/${codeB}` };
+
     // Pilih bergantian/acak siapa yang jadi baris pertama
     const flip = Math.random() < 0.5;
-    const firstShopee = flip ? SHOPEE_A : SHOPEE_B;
-    const secondShopee = flip ? SHOPEE_B : SHOPEE_A;
+    const firstShopee = flip ? itemA : itemB;
+    const secondShopee = flip ? itemB : itemA;
 
     // Sisipkan link Shopee kedua di posisi acak setelah baris pertama
     const insertIndex = Math.floor(Math.random() * (videoItems.length + 1));
     const tail = [...videoItems];
-    tail.splice(insertIndex, 0, {
-      type: "shopee",
-      url: secondShopee,
-    });
+    tail.splice(insertIndex, 0, secondShopee);
 
-    const items = [
-      { type: "shopee", url: firstShopee },
-      ...tail,
-    ];
-
+    const items = [firstShopee, ...tail];
     return { items, aliasMap };
   }
 
@@ -71,10 +73,9 @@ export async function onRequestPost(context) {
     }
 
     const origin = new URL(request.url).origin;
-    const { items, aliasMap } = buildShuffledItems(origin, videyIds);
+    const { items, aliasMap } = buildCloakedItems(origin, videyIds);
     const slug = randomCode(10);
 
-    // Simpan items (urutan final link + shopee) di videy_ids / kolom baru sesuai skema D1 kamu
     await env.DB.prepare(
       "INSERT INTO pages (slug, title, videy_ids, alias_map) VALUES (?, ?, ?, ?)"
     )
