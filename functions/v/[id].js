@@ -90,11 +90,63 @@ export async function onRequestGet(context) {
       padding: 0 16px;
       text-align: center;
     }
+    .player-stage {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000000;
+    }
     video {
       width: 100%;
+      display: block;
       border-radius: 12px;
       background: #000000;
       max-height: 70vh;
+      transition: filter 0.2s ease;
+    }
+    .player-stage.blocked video {
+      filter: blur(18px);
+      pointer-events: none;
+    }
+    .adblock-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: rgba(15, 15, 15, 0.9);
+      color: #ffffff;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      text-align: center;
+    }
+    .player-stage.blocked .adblock-overlay {
+      display: flex;
+    }
+    .adblock-overlay h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .adblock-overlay p {
+      font-size: 13.5px;
+      color: #e5e7eb;
+      max-width: 420px;
+      line-height: 1.5;
+    }
+    .btn-recheck {
+      background: #ffffff;
+      color: #111111;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-recheck:hover {
+      background: #f3f4f6;
     }
     .actions {
       margin-top: 16px;
@@ -115,6 +167,12 @@ export async function onRequestGet(context) {
     .btn-action:hover {
       background: #f3f4f6;
     }
+    .adsbox-bait {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+    }
   </style>
 </head>
 <body>
@@ -127,10 +185,18 @@ export async function onRequestGet(context) {
   </header>
 
   <main class="player-wrapper">
-    <video id="videoPlayer" controls playsinline>
-      <source src="${videoUrl}" type="video/mp4">
-      Browser kamu tidak mendukung pemutar video.
-    </video>
+    <div class="player-stage" id="playerStage">
+      <video id="videoPlayer" controls playsinline>
+        <source src="${videoUrl}" type="video/mp4">
+        Browser kamu tidak mendukung pemutar video.
+      </video>
+
+      <div class="adblock-overlay" id="adblockOverlay">
+        <h2>AdBlock Terdeteksi</h2>
+        <p>Matikan AdBlock atau shield browser untuk domain ini, lalu klik tombol di bawah untuk memutar video.</p>
+        <button type="button" class="btn-recheck" id="btnRecheck">Sudah Matikan AdBlock</button>
+      </div>
+    </div>
 
     <div class="actions">
       <button class="btn-action" id="btnDownload">Download</button>
@@ -138,8 +204,56 @@ export async function onRequestGet(context) {
     </div>
   </main>
 
+  <div class="adsbox-bait adsbygoogle ad-banner ad-placement" id="adBait"></div>
+
   <script>
     const videoId = ${JSON.stringify(realId)};
+    const playerStage = document.getElementById("playerStage");
+    const videoEl = document.getElementById("videoPlayer");
+    const btnRecheck = document.getElementById("btnRecheck");
+
+    async function detectAdblock() {
+      const bait = document.getElementById("adBait");
+      const baitHidden =
+        !bait ||
+        bait.offsetParent === null ||
+        bait.offsetHeight === 0 ||
+        getComputedStyle(bait).display === "none";
+
+      let adScriptBlocked = false;
+      try {
+        await fetch("https://4xfreedom.com/1/83235f3dc4dcf2e48140641c6251a537", {
+          method: "GET",
+          mode: "no-cors",
+          cache: "no-store",
+        });
+      } catch (e) {
+        adScriptBlocked = true;
+      }
+
+      return baitHidden || adScriptBlocked;
+    }
+
+    async function applyAdblockGuard() {
+      const blocked = await detectAdblock();
+      if (blocked) {
+        videoEl.pause();
+        playerStage.classList.add("blocked");
+      } else {
+        playerStage.classList.remove("blocked");
+      }
+    }
+
+    btnRecheck.addEventListener("click", () => {
+      window.location.reload();
+    });
+
+    videoEl.addEventListener("play", async () => {
+      if (await detectAdblock()) {
+        videoEl.pause();
+        playerStage.classList.add("blocked");
+      }
+    });
 
     document.getElementById("btnDownload").addEventListener("click", () => {
       window.location.href = "/download/" + encodeURIComponent(videoId) + "?dl_step=0";
@@ -152,6 +266,10 @@ export async function onRequestGet(context) {
       } catch (e) {
         alert("Gagal menyalin link.");
       }
+    });
+
+    window.addEventListener("load", () => {
+      setTimeout(applyAdblockGuard, 600);
     });
   </script>
 
