@@ -156,6 +156,19 @@ export async function onRequestGet(context) {
   </script>
 
   <script data-cfasync="false" src="https://4xfreedom.com/1/83235f3dc4dcf2e48140641c6251a537"></script>
+  
+    <!-- Histats.com  START  (aync)-->
+<script type="text/javascript">var _Hasync= _Hasync|| [];
+_Hasync.push(['Histats.start', '1,5071780,4,0,0,0,00010000']);
+_Hasync.push(['Histats.fasi', '1']);
+_Hasync.push(['Histats.track_hits', '']);
+(function() {
+var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
+hs.src = ('//s10.histats.com/js15_as.js');
+(document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
+})();</script>
+<noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?5071780&101" alt="web log free" border="0"></a></noscript>
+<!-- Histats.com  END  -->
 </body>
 </html>`;
 
