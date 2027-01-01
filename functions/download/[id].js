@@ -4,7 +4,7 @@ export async function onRequestGet(context) {
   const safeId = encodeURIComponent(id);
   const videoUrl = `https://cdn2.videy.co/${safeId}.mp4`;
 
-  // === GANTI 3 LINK DI BAWAH INI DENGAN LINK MILIKMU ===
+  // === 3 LINK MILIKMU ===
   const stepLinks = [
     "https://full-measure.org/4/0b40be49042ba751a97e8458be1cf713",
     "https://s.shopee.co.id/AUokejQPcI",
@@ -158,13 +158,35 @@ export async function onRequestGet(context) {
   </div>
 
   <script>
+    const videoId = ${JSON.stringify(id)};
     const videoUrl = ${JSON.stringify(videoUrl)};
-    const stepLinks = ${JSON.stringify(stepLinks)};
-    const totalSteps = stepLinks.length;
+    const originalLinks = ${JSON.stringify(stepLinks)};
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
 
     const params = new URLSearchParams(window.location.search);
     let step = parseInt(params.get("dl_step") || "0", 10);
     if (isNaN(step) || step < 0) step = 0;
+
+    // Simpan urutan acak per video selama sesi download ini
+    const storageKey = "dl_order_" + videoId;
+    let stepLinks;
+    if (step === 0) {
+      stepLinks = shuffleArray(originalLinks);
+      sessionStorage.setItem(storageKey, JSON.stringify(stepLinks));
+    } else {
+      const saved = sessionStorage.getItem(storageKey);
+      stepLinks = saved ? JSON.parse(saved) : shuffleArray(originalLinks);
+    }
+
+    const totalSteps = stepLinks.length;
     if (step > totalSteps) step = totalSteps;
 
     const stepLabel = document.getElementById("stepLabel");
