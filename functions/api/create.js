@@ -11,10 +11,57 @@ export async function onRequestPost(context) {
     );
   }
 
+  const SHOPEE_A = "https://s.shopee.co.id/AUokejQPcI";
+  const SHOPEE_B = "https://s.shopee.co.id/7fUZHYXISz";
+
+  function randomCode(length = 9) {
+    const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let out = "";
+    for (let i = 0; i < length; i++) {
+      out += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return out;
+  }
+
+  function buildShuffledItems(origin, videyIds) {
+    const aliasMap = {};
+    const videoItems = videyIds.map((vid) => {
+      const code = randomCode(9);
+      aliasMap[code] = String(vid).trim();
+      return {
+        type: "video",
+        code,
+        url: `${origin}/v/${code}`,
+      };
+    });
+
+    // Pilih bergantian/acak siapa yang jadi baris pertama
+    const flip = Math.random() < 0.5;
+    const firstShopee = flip ? SHOPEE_A : SHOPEE_B;
+    const secondShopee = flip ? SHOPEE_B : SHOPEE_A;
+
+    // Sisipkan link Shopee kedua di posisi acak setelah baris pertama
+    const insertIndex = Math.floor(Math.random() * (videoItems.length + 1));
+    const tail = [...videoItems];
+    tail.splice(insertIndex, 0, {
+      type: "shopee",
+      url: secondShopee,
+    });
+
+    const items = [
+      { type: "shopee", url: firstShopee },
+      ...tail,
+    ];
+
+    return { items, aliasMap };
+  }
+
   try {
     const body = await request.json();
     const title = (body.title || "").trim();
-    const videyIds = Array.isArray(body.videy_ids) ? body.videy_ids : [];
+    const videyIds = Array.isArray(body.videy_ids)
+      ? body.videy_ids.map((v) => String(v).trim()).filter(Boolean)
+      : [];
 
     if (!title || videyIds.length === 0) {
       return new Response(
@@ -23,25 +70,23 @@ export async function onRequestPost(context) {
       );
     }
 
-    // Generate kode slug acak 10 karakter (huruf & angka)
-    const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    let slug = "";
-    for (let i = 0; i < 10; i++) {
-      slug += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
+    const origin = new URL(request.url).origin;
+    const { items, aliasMap } = buildShuffledItems(origin, videyIds);
+    const slug = randomCode(10);
 
+    // Simpan items (urutan final link + shopee) di videy_ids / kolom baru sesuai skema D1 kamu
     await env.DB.prepare(
-      "INSERT INTO pages (slug, title, videy_ids) VALUES (?, ?, ?)"
+      "INSERT INTO pages (slug, title, videy_ids, alias_map) VALUES (?, ?, ?, ?)"
     )
-      .bind(slug, title, JSON.stringify(videyIds))
+      .bind(slug, title, JSON.stringify(items), JSON.stringify(aliasMap))
       .run();
 
-    const origin = new URL(request.url).origin;
     return new Response(
       JSON.stringify({
         success: true,
         slug,
         url: `${origin}/p/${slug}`,
+        items,
       }),
       { status: 201, headers: { "Content-Type": "application/json" } }
     );
