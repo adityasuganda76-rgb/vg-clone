@@ -11,8 +11,16 @@ export async function onRequestGet(context) {
 
       for (const r of rows.results || []) {
         const map = JSON.parse(r.alias_map || "{}");
-        if (map && map[id]) {
-          realId = String(map[id]);
+        const entry = map ? map[id] : null;
+        if (entry) {
+          if (typeof entry === "object" && entry.type === "shopee" && entry.value) {
+            return Response.redirect(String(entry.value), 302);
+          }
+          if (typeof entry === "object" && entry.value) {
+            realId = String(entry.value);
+          } else if (typeof entry === "string") {
+            realId = entry;
+          }
           break;
         }
       }
