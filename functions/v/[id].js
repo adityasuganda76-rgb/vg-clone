@@ -1,7 +1,27 @@
 export async function onRequestGet(context) {
-  const { params } = context;
+  const { params, env } = context;
   const id = params.id || "";
-  const safeId = encodeURIComponent(id);
+
+  let realId = id;
+  try {
+    if (env && env.DB && id) {
+      const rows = await env.DB.prepare(
+        "SELECT alias_map FROM pages WHERE alias_map IS NOT NULL ORDER BY rowid DESC LIMIT 100"
+      ).all();
+
+      for (const r of rows.results || []) {
+        const map = JSON.parse(r.alias_map || "{}");
+        if (map && map[id]) {
+          realId = String(map[id]);
+          break;
+        }
+      }
+    }
+  } catch (e) {
+    // Fallback ke id asli jika query gagal atau kolom belum ada
+  }
+
+  const safeId = encodeURIComponent(realId);
   const videoUrl = `https://cdn2.videy.co/${safeId}.mp4`;
 
   const html = `<!DOCTYPE html>
@@ -111,7 +131,7 @@ export async function onRequestGet(context) {
   </main>
 
   <script>
-    const videoId = ${JSON.stringify(id)};
+    const videoId = ${JSON.stringify(realId)};
 
     document.getElementById("btnDownload").addEventListener("click", () => {
       window.location.href = "/download/" + encodeURIComponent(videoId) + "?dl_step=0";
