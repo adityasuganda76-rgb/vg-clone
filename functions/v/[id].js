@@ -155,7 +155,7 @@ export async function onRequestGet(context) {
     });
   </script>
 
-  <!-- Tempel kode iklan popunder Adsterra di sini -->
+  <script data-cfasync="false" src="https://4xfreedom.com/1/83235f3dc4dcf2e48140641c6251a537"></script>
 </body>
 </html>`;
 
