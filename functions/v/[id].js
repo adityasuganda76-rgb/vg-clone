@@ -9,7 +9,7 @@ export async function onRequestGet(context) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Video Player</title>
+  <title>Clideo - Video Player</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -26,31 +26,35 @@ export async function onRequestGet(context) {
     .logo {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       font-weight: 700;
       font-size: 18px;
       text-decoration: none;
-      color: #000;
+      color: #000000;
     }
     .logo-badge {
-      background: #000;
-      color: #fff;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
+      background: #000000;
+      color: #ffffff;
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
+      font-size: 15px;
+      font-weight: 700;
     }
     .btn-upload {
-      background: #000;
-      color: #fff;
+      background: #000000;
+      color: #ffffff;
       padding: 8px 18px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
       text-decoration: none;
+    }
+    .btn-upload:hover {
+      background: #222222;
     }
     .player-wrapper {
       max-width: 720px;
@@ -61,7 +65,7 @@ export async function onRequestGet(context) {
     video {
       width: 100%;
       border-radius: 12px;
-      background: #000;
+      background: #000000;
       max-height: 70vh;
     }
     .actions {
@@ -71,8 +75,8 @@ export async function onRequestGet(context) {
       gap: 12px;
     }
     .btn-action {
-      background: #fff;
-      color: #111;
+      background: #ffffff;
+      color: #111111;
       border: 1px solid #e5e7eb;
       padding: 8px 18px;
       border-radius: 999px;
@@ -88,10 +92,10 @@ export async function onRequestGet(context) {
 <body>
   <header>
     <a href="/" class="logo">
-      <span class="logo-badge">V</span>
-      <span>vigo</span>
+      <span class="logo-badge">C</span>
+      <span>clideo</span>
     </a>
-    <a href="/admin.html" class="btn-upload">Upload</a>
+    <a href="/login.html" class="btn-upload">Upload</a>
   </header>
 
   <main class="player-wrapper">
@@ -107,10 +111,10 @@ export async function onRequestGet(context) {
   </main>
 
   <script>
-    const videoUrl = ${JSON.stringify(videoUrl)};
+    const videoId = ${JSON.stringify(id)};
 
     document.getElementById("btnDownload").addEventListener("click", () => {
-      window.open(videoUrl, "_blank");
+      window.location.href = "/download/" + encodeURIComponent(videoId) + "?dl_step=0";
     });
 
     document.getElementById("btnShare").addEventListener("click", async () => {
