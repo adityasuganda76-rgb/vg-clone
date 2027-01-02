@@ -1,7 +1,15 @@
 export async function onRequestGet(context) {
   const { params, env, request } = context;
   const slug = params.slug || "";
-  const origin = new URL(request.url).origin;
+  const reqUrl = new URL(request.url);
+  const origin = reqUrl.origin;
+
+  const escapeHtml = (s) =>
+    String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
 
   const row = await env.DB.prepare(
     "SELECT title, videy_ids FROM pages WHERE slug = ? LIMIT 1"
@@ -37,12 +45,9 @@ export async function onRequestGet(context) {
     })
     .filter(Boolean);
 
-  const escapeHtml = (s) =>
-    String(s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  const safeTitle = escapeHtml(row.title || "Daftar Link");
+  const ogImageUrl = `${origin}/og-clideo.png`;
+  const ogUrl = escapeHtml(reqUrl.toString());
 
   const listHtml = links
     .map(
@@ -56,7 +61,15 @@ export async function onRequestGet(context) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(row.title || "Daftar Link")}</title>
+  <title>${safeTitle}</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CLIDEO">
+  <meta property="og:title" content="${safeTitle}">
+  <meta property="og:description" content="Buka daftar video dan tautan terbaru.">
+  <meta property="og:url" content="${ogUrl}">
+  <meta property="og:image" content="${escapeHtml(ogImageUrl)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -89,7 +102,7 @@ export async function onRequestGet(context) {
 </head>
 <body>
   <div class="container">
-    <h1>${escapeHtml(row.title || "Daftar Link")}</h1>
+    <h1>${safeTitle}</h1>
     <div class="links">
       ${listHtml}
     </div>
